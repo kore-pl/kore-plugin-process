@@ -15,6 +15,13 @@
 //
 // 门控：默认 `go test` 打印 skip 原因后跳过；真实注入由
 // `KORE_REAL_FAULT=1 go test -count=1 ./tests/fault/...` 单独验收。
+//
+// 契约绑定（task-184）：killContract 的码面（FaultKill → E_UPSTREAM）在本插件真实路径
+// 不可达——callKill 对活目标投递信号后返回 killed=true（kill.go 的 callKill 结果段），
+// 投递失败走 notFound / needRoot / classify 兜底（kill.go 的 signalError），均不经
+// FaultError 分支。因此本用例承接 kill 类的物理面（SIGKILL 真实投递 + 死亡确认 +
+// WaitStatus 取证），码面由合成矩阵（TestKillFault）保留为映射护栏；两侧口径如实登记在
+// contract_test.go 的 killContract.carrier，不伪称真实样本携带该码面。
 package fault
 
 import (

@@ -22,6 +22,10 @@
 //
 // 门控：默认 `go test` 打印 skip 原因后跳过；真实注入由
 // `KORE_REAL_FAULT=1 go test -count=1 ./tests/fault/...` 单独验收。
+//
+// 契约绑定（task-184）：本用例的协议码断言引用共享契约 diskContract.code（contract_test.go）
+// ——真实 ENOSPC 路径与合成注入矩阵对「磁盘满」类给出同一协议码，任一侧改码另一侧变红；
+// 文案不同源（真实 errno 原文 vs 合成「磁盘满: …」前缀），片段不取交集、各自断言。
 package fault
 
 import (
@@ -148,7 +152,8 @@ func requireENOSPCStateWrites(t *testing.T, stateDir string) {
 	if histPerr == nil {
 		t.Fatal("满载 StateDir 上 process.history 未返回错误")
 	}
-	if histPerr.Code != "E_INTERNAL" ||
+	// 协议码引用共享契约 diskContract.code：真实 ENOSPC 与合成矩阵同码面（task-184）。
+	if histPerr.Code != diskContract.code ||
 		!strings.Contains(histPerr.Message, "写 history state 失败") ||
 		!strings.Contains(histPerr.Message, "no space left on device") {
 		t.Fatalf("process.history 应返回 E_INTERNAL 且含 errno 原文（code=%s message=%q）",
@@ -167,7 +172,7 @@ func requireENOSPCStateWrites(t *testing.T, stateDir string) {
 	if trendPerr == nil {
 		t.Fatal("满载 StateDir 上 process.trend 未返回错误")
 	}
-	if trendPerr.Code != "E_INTERNAL" ||
+	if trendPerr.Code != diskContract.code ||
 		!strings.Contains(trendPerr.Message, "写 trend state 失败") ||
 		!strings.Contains(trendPerr.Message, "no space left on device") {
 		t.Fatalf("process.trend 应返回 E_INTERNAL 且含 errno 原文（code=%s message=%q）",

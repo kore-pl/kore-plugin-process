@@ -65,25 +65,22 @@ func newRuntime(t *testing.T, src procfs.Source) *procfs.Runtime {
 	}, src)
 }
 
-// assertFault 对五个方法注入同一类故障，断言 nil 结果 + 预期错误码与类别关键词。
-func assertFault(t *testing.T, kind procfs.FaultKind, wantCode, wantHint string) {
+// assertFault 对五个方法注入同一类故障，断言 nil 结果 + 契约的协议码与全部稳定片段。
+// 契约唯一真源与样本来源见 contract_test.go（task-184 共享契约化：合成矩阵与真实样本
+// 引用同一组常量，任一侧漂移另一侧变红）。
+func assertFault(t *testing.T, contract faultContract) {
 	t.Helper()
-	rt := newRuntime(t, faultSource{kind: kind})
+	rt := newRuntime(t, faultSource{kind: contract.kind})
 	for _, m := range methods {
 		t.Run(m.name, func(t *testing.T) {
 			result, perr := rt.Call(m.method, json.RawMessage(m.params))
 			if perr == nil {
-				t.Fatalf("%s 注入 %s 后未返回错误（结果=%s）", m.method, kind, result)
+				t.Fatalf("%s 注入 %s 后未返回错误（结果=%s）", m.method, contract.kind, result)
 			}
 			if result != nil {
 				t.Fatalf("%s 出错时不应带结果: %s", m.method, result)
 			}
-			if perr.Code != wantCode {
-				t.Fatalf("%s 错误码=%q，期望 %q（message=%q）", m.method, perr.Code, wantCode, perr.Message)
-			}
-			if !contains(perr.Message, wantHint) {
-				t.Fatalf("%s 错误信息 %q 未含类别关键词 %q", m.method, perr.Message, wantHint)
-			}
+			assertFaultContract(t, contract, perr)
 		})
 	}
 }
